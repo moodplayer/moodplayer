@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MoodPlayer</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=DM+Mono&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --green: #1DB954;
+      --green-dark: #1aa347;
+      --bg: #f7f7f5;
+      --surface: #ffffff;
+      --border: rgba(0,0,0,0.1);
+      --border-strong: rgba(0,0,0,0.18);
+      --text: #111;
+      --text-muted: #666;
+      --text-faint: #999;
+      --radius: 10px;
+      --radius-lg: 14px;
+      --mono: 'DM Mono', monospace;
+    }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    .container { max-width: 640px; margin: 0 auto; padding: 2rem 1.25rem; }
+    header { display: flex; align-items: center; gap: 10px; margin-bottom: 2rem; }
+    .logo { width: 36px; height: 36px; background: var(--green); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .logo svg { width: 20px; height: 20px; fill: white; }
+    header h1 { font-size: 20px; font-weight: 500; }
+    header span { font-size: 13px; color: var(--text-muted); margin-left: auto; }
+
+    .tab-row { display: flex; gap: 0; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+    .tab { font-size: 13px; font-family: 'DM Sans', sans-serif; padding: 8px 16px; border: none; background: transparent; color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color 0.15s; }
+    .tab:hover { color: var(--text); }
+    .tab.active { color: var(--text); border-bottom-color: var(--green); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+    .label { font-size: 11px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.75rem; }
+
+    .info-box { background: #eef4ff; border: 1px solid #c0d4f8; border-radius: var(--radius); padding: 12px 14px; font-size: 12.5px; color: #2a5fd4; margin-bottom: 1rem; line-height: 1.7; }
+    .info-box code { font-family: var(--mono); background: rgba(0,0,0,0.07); padding: 2px 7px; border-radius: 4px; font-size: 11.5px; word-break: break-all; }
+
+    .input-row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+    .input-row label { font-size: 12.5px; color: var(--text-muted); min-width: 130px; }
+    .input-row input { flex: 1; font-size: 13px; font-family: 'DM Sans', sans-serif; padding: 7px 11px; border-radius: var(--radius); border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); outline: none; }
+    .input-row input:focus { border-color: var(--green); }
+
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    button { font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 8px 16px; border-radius: var(--radius); border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background 0.12s; }
+    button:hover { background: var(--bg); }
+    button.primary { background: var(--green); color: white; border-color: var(--green); }
+    button.primary:hover { background: var(--green-dark); }
+    button.small { font-size: 11.5px; padding: 4px 10px; }
+
+    .status-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 8px; font-size: 13px; color: var(--text-muted); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #ccc; flex-shrink: 0; }
+    .dot.green { background: var(--green); animation: pulse 2s infinite; }
+    .dot.red { background: #e53; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    .context-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1rem; }
+    .badge { font-size: 11.5px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border); background: var(--bg); color: var(--text-muted); }
+    .mood-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 1rem; }
+    .mood-tag { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 9px 10px; font-size: 11.5px; color: var(--text-muted); text-align: center; }
+    .mood-tag span { display: block; font-size: 12.5px; color: var(--text); font-weight: 500; margin-top: 3px; }
+
+    .now-playing { display: flex; align-items: center; gap: 12px; }
+    .album-art { width: 48px; height: 48px; border-radius: 8px; background: #111; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .album-art svg { width: 20px; height: 20px; fill: var(--green); }
+    .track-info { flex: 1; min-width: 0; }
+    .track-name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track-artist { font-size: 12px; color: var(--text-muted); }
+
+    .log { margin-top: 1rem; background: #f0f0ee; border-radius: var(--radius); padding: 10px 12px; max-height: 140px; overflow-y: auto; }
+    .log-entry { font-size: 11px; font-family: var(--mono); color: var(--text-muted); padding: 2px 0; }
+    .log-entry.success { color: #1a7a3c; }
+    .log-entry.error { color: #c0392b; }
+    .log-entry.info { color: #2a5fd4; }
+
+    .steps { display: flex; flex-direction: column; gap: 0; }
+    .step { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; line-height: 1.6; }
+    .step:last-child { border-bottom: none; }
+    .step-num { width: 22px; height: 22px; border-radius: 50%; background: var(--green); color: white; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; flex-shrink: 0; margin-top: 2px; }
+    .step code { font-family: var(--mono); background: var(--bg); border: 1px solid var(--border); padding: 1px 6px; border-radius: 4px; font-size: 11.5px; }
+
+    .rule-row { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); align-items: flex-start; }
+    .rule-row:last-child { border-bottom: none; }
+    .rule-icon { font-size: 18px; width: 32px; text-align: center; flex-shrink: 0; }
+    .rule-title { font-size: 13px; font-weight: 500; }
+    .rule-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 24 24"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.759-8.785-.964a.623.623 0 0 1-.277-1.215c3.809-.87 7.077-.496 9.712 1.115a.622.622 0 0 1 .207.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.779.779 0 0 1-.973-.519.779.779 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.935.935 0 1 1-.543-1.79c3.533-1.072 9.404-.865 13.115 1.338a.935.935 0 0 1-.955 1.609z"/></svg>
+    </div>
+    <h1>MoodPlayer</h1>
+    <span id="clock">--:--</span>
+  </header>
+
+  <div class="tab-row">
+    <button class="tab active" onclick="showTab('setup')">Setup</button>
+    <button class="tab" onclick="showTab('help')">Handleiding</button>
+    <button class="tab" onclick="showTab('rules')">Regels</button>
+    <button class="tab" onclick="showTab('player')">Speler</button>
+  </div>
+
+  <!-- SETUP -->
+  <div id="tab-setup" class="panel active">
+    <div class="info-box">
+      <strong>Redirect URI — kopieer dit naar je Spotify Developer app:</strong><br>
+      <code id="redirect-uri">laden...</code><br>
+      <button class="small" onclick="copyURI()" style="margin-top:8px;">📋 Kopieer</button>
+    </div>
+    <div class="card">
+      <div class="label">API sleutels</div>
+      <div class="input-row"><label>🎵 Spotify Client ID</label><input type="text" id="sp-client" placeholder="32-karakter Client ID..." /></div>
+      <div class="input-row"><label>🌤 OpenWeather Key</label><input type="text" id="ow-key" placeholder="OpenWeatherMap API key..." /></div>
+      <div class="input-row"><label>📍 Stad</label><input type="text" id="city" value="Brussel" /></div>
+      <div class="btn-row">
+        <button class="primary" onclick="startLogin()">🎵 Inloggen bij Spotify</button>
+        <button onclick="testWeather()">🌤 Test weer</button>
+      </div>
+    </div>
+    <div class="status-bar"><div class="dot" id="sp-dot"></div><span id="sp-status">Spotify: niet verbonden</span></div>
+    <div class="status-bar"><div class="dot" id="ow-dot"></div><span id="ow-status">Weer: niet getest</span></div>
+    <div class="log" id="log"><div class="log-entry">→ Volg de handleiding als je hulp nodig hebt.</div></div>
+  </div>
+
+  <!-- HANDLEIDING -->
+  <div id="tab-help" class="panel">
+    <div class="card">
+      <div class="label">Spotify koppelen</div>
+      <div class="steps">
+        <div class="step"><div class="step-num">1</div><div>Ga naar <strong>developer.spotify.com/dashboard</strong> en log in.</div></div>
+        <div class="step"><div class="step-num">2</div><div>Klik op <strong>"Create app"</strong>, geef een naam en beschrijving.</div></div>
+        <div class="step"><div class="step-num">3</div><div>Plak de <strong>Redirect URI</strong> uit het Setup-tabblad exact in het veld "Redirect URIs" en klik Add.</div></div>
+        <div class="step"><div class="step-num">4</div><div>Bij <strong>"Which API/SDKs"</strong>: vink <code>Web API</code> en <code>Web Playback SDK</code> aan.</div></div>
+        <div class="step"><div class="step-num">5</div><div>Vink de voorwaarden aan → klik <strong>Save</strong>.</div></div>
+        <div class="step"><div class="step-num">6</div><div>Kopieer je <strong>Client ID</strong> van de app-pagina naar het Setup-tabblad.</div></div>
+        <div class="step"><div class="step-num">7</div><div>Klik <strong>"Inloggen bij Spotify"</strong> — je browser opent Spotify, daarna kom je automatisch terug.</div></div>
+        <div class="step"><div class="step-num">8</div><div>Open Spotify op je telefoon of computer zodat er een actief apparaat is, dan werkt afspelen.</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="label">Weer instellen</div>
+      <div class="steps">
+        <div class="step"><div class="step-num">1</div><div>Maak een gratis account op <strong>openweathermap.org</strong>.</div></div>
+        <div class="step"><div class="step-num">2</div><div>Ga naar <strong>My API Keys</strong> en kopieer de standaard key.</div></div>
+        <div class="step"><div class="step-num">3</div><div>Plak de key in het Setup-tabblad en klik <strong>"Test weer"</strong>.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REGELS -->
+  <div id="tab-rules" class="panel">
+    <div class="card">
+      <div class="label">Muziekkeuze logica</div>
+      <div class="rule-row"><div class="rule-icon">🌅</div><div><div class="rule-title">Ochtend (6u–10u)</div><div class="rule-desc">Rustig & fris — acoustic pop, lichte jazz. Zacht wakker worden.</div></div></div>
+      <div class="rule-row"><div class="rule-icon">💼</div><div><div class="rule-title">Overdag (10u–17u)</div><div class="rule-desc">Focus — ambient, instrumentaal, geen zang. Maximale concentratie.</div></div></div>
+      <div class="rule-row"><div class="rule-icon">🌇</div><div><div class="rule-title">Avond — weekdag (17u–22u)</div><div class="rule-desc">Ontspanning — soul, R&B, jazz piano bij regen.</div></div></div>
+      <div class="rule-row"><div class="rule-icon">🎉</div><div><div class="rule-title">Avond — weekend (17u–22u)</div><div class="rule-desc">Feestelijk — funk, indie pop, hogere energie.</div></div></div>
+      <div class="rule-row"><div class="rule-icon">🌙</div><div><div class="rule-title">Nacht (22u–6u)</div><div class="rule-desc">Slaap ambient — lage BPM, geen dynamiek.</div></div></div>
+      <div class="rule-row"><div class="rule-icon">🌧</div><div><div class="rule-title">Regen / bewolkt</div><div class="rule-desc">Warmere, intiemere tonen — jazz, folk.</div></div></div>
+      <div class="rule-row"><div class="rule-icon">☀️</div><div><div class="rule-title">Zonnig</div><div class="rule-desc">Energieker, vrolijker — hogere valence en BPM.</div></div></div>
+    </div>
+  </div>
+
+  <!-- SPELER -->
+  <div id="tab-player" class="panel">
+    <div class="card">
+      <div class="label">Huidige context</div>
+      <div class="context-row">
+        <span class="badge" id="badge-time">--:--</span>
+        <span class="badge" id="badge-day">--</span>
+        <span class="badge" id="badge-weather">geen weer</span>
+      </div>
+      <div class="mood-grid">
+        <div class="mood-tag">Stemming<span id="mood-mood">—</span></div>
+        <div class="mood-tag">Genre<span id="mood-genre">—</span></div>
+        <div class="mood-tag">BPM<span id="mood-bpm">—</span></div>
+        <div class="mood-tag">Energie<span id="mood-energy">—</span></div>
+        <div class="mood-tag">Valence<span id="mood-valence">—</span></div>
+        <div class="mood-tag">Zang<span id="mood-vocal">—</span></div>
+      </div>
+      <div class="btn-row">
+        <button class="primary" onclick="analyzeMood()">✨ Analyseer & speel</button>
+        <button onclick="refreshContext()">🔄 Ververs</button>
+      </div>
+    </div>
+    <div class="card" id="np-card" style="display:none">
+      <div class="label">Nu speelt</div>
+      <div class="now-playing">
+        <div class="album-art"><svg viewBox="0 0 24 24"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.622.622 0 0 1-.857.207c-2.348-1.435-5.304-1.759-8.785-.964a.623.623 0 0 1-.277-1.215c3.809-.87 7.077-.496 9.712 1.115a.622.622 0 0 1 .207.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.779.779 0 0 1-.973-.519.779.779 0 0 1 .519-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .257 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.935.935 0 1 1-.543-1.79c3.533-1.072 9.404-.865 13.115 1.338a.935.935 0 0 1-.955 1.609z"/></svg></div>
+        <div class="track-info">
+          <div class="track-name" id="track-name">—</div>
+          <div class="track-artist" id="track-artist">—</div>
+        </div>
+        <button onclick="skipTrack()">⏭</button>
+      </div>
+    </div>
+    <div class="log" id="player-log"><div class="log-entry">→ Klik "Analyseer & speel" om te starten.</div></div>
+  </div>
+</div>
+
+<script>
+const SCOPES = 'user-read-playback-state user-modify-playback-state user-read-currently-playing streaming';
+let accessToken = null, weatherData = null;
+const REDIRECT_URI = window.location.href.split('?')[0].split('#')[0];
+document.getElementById('redirect-uri').textContent = REDIRECT_URI;
+
+setInterval(() => {
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'});
+}, 1000);
+document.getElementById('clock').textContent = new Date().toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'});
+
+function copyURI() { navigator.clipboard.writeText(REDIRECT_URI).catch(()=>{}); addLog('Redirect URI gekopieerd!','success'); }
+function showTab(t) {
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelector(`.tab[onclick*="${t}"]`).classList.add('active');
+  document.getElementById('tab-'+t).classList.add('active');
+}
+function addLog(msg, type='', id='log') {
+  const el = document.getElementById(id); if(!el) return;
+  const d = document.createElement('div');
+  d.className = 'log-entry ' + type;
+  d.textContent = `[${new Date().toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}] ${msg}`;
+  el.appendChild(d); el.scrollTop = el.scrollHeight;
+}
+function generateRandom(n) { const a=new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a,b=>b.toString(16).padStart(2,'0')).join(''); }
+async function sha256(s) { return crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)); }
+function b64url(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,''); }
+
+async function startLogin() {
+  const id = document.getElementById('sp-client').value.trim();
+  if (!id) { addLog('⚠ Vul je Client ID in.','error'); return; }
+  const verifier = generateRandom(64);
+  const challenge = b64url(await sha256(verifier));
+  sessionStorage.setItem('sp_verifier', verifier);
+  sessionStorage.setItem('sp_client_id', id);
+  const p = new URLSearchParams({response_type:'code',client_id:id,scope:SCOPES,redirect_uri:REDIRECT_URI,code_challenge_method:'S256',code_challenge:challenge});
+  addLog('Doorsturen naar Spotify login...','info');
+  window.location.href = 'https://accounts.spotify.com/authorize?' + p;
+}
+
+async function exchangeCode(code) {
+  const id = sessionStorage.getItem('sp_client_id'), verifier = sessionStorage.getItem('sp_verifier');
+  if (!id||!verifier) { addLog('Sessie verlopen, probeer opnieuw.','error'); return; }
+  const r = await fetch('https://accounts.spotify.com/api/token',{
+    method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body: new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:REDIRECT_URI,client_id:id,code_verifier:verifier})
+  });
+  const d = await r.json();
+  if (d.access_token) {
+    accessToken = d.access_token;
+    sessionStorage.setItem('sp_token', accessToken);
+    sessionStorage.removeItem('sp_verifier');
+    document.getElementById('sp-dot').className='dot green';
+    document.getElementById('sp-status').textContent='Spotify: verbonden ✓';
+    addLog('Spotify verbonden!','success');
+    history.replaceState({},'',window.location.pathname);
+    showTab('player'); refreshContext();
+  } else { addLog('Fout: '+(d.error_description||d.error),'error'); }
+}
+
+async function testWeather() {
+  const key=document.getElementById('ow-key').value.trim(), city=document.getElementById('city').value.trim()||'Brussel';
+  if(!key){addLog('⚠ Vul je OpenWeather key in.','error');return;}
+  addLog(`Weer ophalen voor ${city}...`,'info');
+  try {
+    const r=await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${key}&units=metric&lang=nl`);
+    const d=await r.json();
+    if(d.cod!==200) throw new Error(d.message);
+    weatherData=d;
+    document.getElementById('ow-dot').className='dot green';
+    document.getElementById('ow-status').textContent=`Weer: ${d.weather[0].description}, ${Math.round(d.main.temp)}°C ✓`;
+    addLog(`OK: ${d.weather[0].description}, ${Math.round(d.main.temp)}°C`,'success');
+    refreshContext();
+  } catch(e) { document.getElementById('ow-dot').className='dot red'; document.getElementById('ow-status').textContent='Weer: fout'; addLog('Fout: '+e.message,'error'); }
+}
+
+function getCtx() {
+  const now=new Date(), h=now.getHours();
+  return { hour:h, isWeekend:[0,6].includes(now.getDay()), day:now.toLocaleDateString('nl-BE',{weekday:'long'}),
+    period:h<6?'nacht':h<10?'ochtend':h<17?'middag':h<22?'avond':'nacht',
+    time:now.toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'}) };
+}
+function getMood(ctx,w) {
+  const main=w?.weather?.[0]?.main?.toLowerCase()||'clear';
+  const rainy=['rain','drizzle','thunderstorm','snow'].includes(main), sunny=main==='clear';
+  if(ctx.period==='ochtend') return {mood:'Wakker worden',genre:rainy?'Jazz':'Acoustic Pop',bpm:'80–95',energy:'Laag–Midden',valence:'Positief',vocal:'Zacht'};
+  if(ctx.period==='middag')  return {mood:'Focus',genre:'Ambient',bpm:'70–90',energy:'Midden',valence:'Neutraal',vocal:'Nee'};
+  if(ctx.period==='avond')   return ctx.isWeekend
+    ? {mood:'Feestelijk',genre:sunny?'Funk':'Indie Pop',bpm:'100–120',energy:'Hoog',valence:'Vrolijk',vocal:'Ja'}
+    : {mood:'Ontspanning',genre:rainy?'Jazz Piano':'Soul',bpm:'75–95',energy:'Midden',valence:'Warm',vocal:'Ja'};
+  return {mood:'Slaap',genre:'Ambient',bpm:'55–70',energy:'Zeer laag',valence:'Rustig',vocal:'Nee'};
+}
+function refreshContext() {
+  const ctx=getCtx();
+  document.getElementById('badge-time').textContent=ctx.time;
+  document.getElementById('badge-day').textContent=ctx.day;
+  if(weatherData) document.getElementById('badge-weather').textContent=`${weatherData.weather[0].description}, ${Math.round(weatherData.main.temp)}°C`;
+  const m=getMood(ctx,weatherData);
+  ['mood','genre','bpm','energy','valence','vocal'].forEach(k=>document.getElementById('mood-'+k).textContent=m[k]);
+}
+
+const seeds={Jazz:'jazz','Acoustic Pop':'acoustic',Ambient:'ambient','Indie Pop':'indie',Funk:'funk',Soul:'soul','Jazz Piano':'jazz'};
+const eVals={'Zeer laag':0.15,'Laag–Midden':0.35,Midden:0.5,Hoog:0.8};
+const vVals={Rustig:0.2,Neutraal:0.5,Warm:0.55,Positief:0.65,Vrolijk:0.8};
+
+async function analyzeMood() {
+  refreshContext();
+  const ctx=getCtx(), m=getMood(ctx,weatherData);
+  addLog(`${ctx.period} | ${ctx.day} | ${weatherData?.weather?.[0]?.description||'geen weer'}`,'info','player-log');
+  addLog(`Genre: ${m.genre} | Stemming: ${m.mood}`,'success','player-log');
+  if(!accessToken){addLog('⚠ Verbind eerst Spotify in Setup.','error','player-log');showTab('setup');return;}
+  try {
+    const seed=seeds[m.genre]||'pop', [bMin,bMax]=m.bpm.split('–');
+    const r=await fetch(`https://api.spotify.com/v1/recommendations?seed_genres=${seed}&target_energy=${eVals[m.energy]||0.5}&target_valence=${vVals[m.valence]||0.5}&min_tempo=${bMin}&max_tempo=${bMax}&limit=20`,
+      {headers:{'Authorization':'Bearer '+accessToken}});
+    const d=await r.json();
+    if(d.error) throw new Error(d.error.message);
+    if(!d.tracks?.length) throw new Error('Geen tracks gevonden.');
+    const track=d.tracks[0];
+    document.getElementById('track-name').textContent=track.name;
+    document.getElementById('track-artist').textContent=track.artists.map(a=>a.name).join(', ');
+    document.getElementById('np-card').style.display='';
+    const pr=await fetch('https://api.spotify.com/v1/me/player/play',{
+      method:'PUT',headers:{'Authorization':'Bearer '+accessToken,'Content-Type':'application/json'},
+      body:JSON.stringify({uris:d.tracks.slice(0,20).map(t=>t.uri)})
+    });
+    if(pr.status===404) throw new Error('Geen actief Spotify apparaat. Open Spotify eerst op je telefoon of computer.');
+    if(!pr.ok&&pr.status!==204) throw new Error('Afspelen mislukt ('+pr.status+')');
+    addLog(`Speelt: ${track.name} — ${track.artists[0].name}`,'success','player-log');
+  } catch(e){addLog('Fout: '+e.message,'error','player-log');}
+}
+async function skipTrack() {
+  if(!accessToken)return;
+  await fetch('https://api.spotify.com/v1/me/player/next',{method:'POST',headers:{'Authorization':'Bearer '+accessToken}});
+  addLog('Volgende track →','','player-log');
+}
+
+const stored=sessionStorage.getItem('sp_token');
+if(stored){accessToken=stored;document.getElementById('sp-dot').className='dot green';document.getElementById('sp-status').textContent='Spotify: verbonden ✓';}
+const qp=new URLSearchParams(window.location.search);
+if(qp.has('code')) exchangeCode(qp.get('code'));
+else if(qp.has('error')) addLog('Login geweigerd: '+qp.get('error'),'error');
+refreshContext();
+setInterval(refreshContext,60000);
+</script>
+</body>
+</html>
